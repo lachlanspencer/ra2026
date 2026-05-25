@@ -34,3 +34,7 @@ When a user navigates to the JBrowse webpage and searches for a supported genome
     ```
 5. Run CracklingPlusPlus with: `CracklingPlusPlus config-file`
     - Copy `test_config.ini` from `CracklingPlusPlus/samples/`, update paths as appropriate.
+
+### FAI
+
+`samtools faidx genome.fna | head`
