@@ -1,4 +1,8 @@
 # Setup
 
-`pm2 start proxy.js --name bbproxy`
-`pm2 start server.js --name jbrowse`
+## `pm2` services
+
+These two services run automatically:
+
+- `pm2 start proxy.js --name bbproxy`
+- `pm2 start server.js --name jbrowse`

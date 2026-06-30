@@ -4,8 +4,11 @@ This project is a collection of Amazon Web Services, to facilitate a web fronten
 
 ## Features
 
-- [ ] No login
-- [ ] Supports multiple genomes
+- [x] https
+- [x] No login
+- [x] Supports multiple genomes
+- [x] Download genome range as csv
+- [ ] 
 
 ## Frontend AWS Model
 
@@ -18,7 +21,7 @@ graph TD;
 
 ## AWS Services
 
-There are three main AWS services used in this web project, namely EC2, S3, and AWS Batch.
+There are four AWS services used in this web project, namely an EC2 instance, an S3 bucket, and two cloudfront distributions.
 
 ### EC2
 
@@ -40,7 +43,7 @@ JBrowse2 was chosen as it eliminates the need for a custom website, it is specif
 
 - A public IP address is required so external users are able to access. 
 - An Ubuntu AMI is used.
-- JBrowse is setup on EC2 following this [guide](https://jnicolaus.com/tutorials/2023-11-07-jbrowse2-ec2/).
+- JBrowse is setup on EC2 following this [guide](https://jnicolaus.com/tutorials/2023-11-07-jbrowse2-EC2/).
 
 ### S3
 
@@ -83,17 +86,26 @@ graph TD;
 
 ### CloudFront
 
-An AWS S3 bucket is a simple database, it requires a CDN to allow other AWS services to access it. CloudFront was chosen.
+A CloudFront distribution is used to connect the EC2 instance with the S3 bucket, and another one to faciliate https traffic for the frontend.
+
+An AWS S3 bucket is a simple database, it requires a CDN to allow other AWS services to access it.
+
+To setup https without a domain, a CloudFront distribution is used with an ElasticIP to connect to the EC2 instance.
 
 #### Setup
 
 - S3 Origin domain
+- ElasticIP
 
-### AWS Batch
+---
+
+### Deprecated
+
+#### AWS Batch
 
 The CracklingPlusPlus tool takes a genome `Fasta` file, and after a few compilation steps that take a long time, outputs a text file. This text file gets converted into a file format that is used by the JBrowse2 instance, namely as `bigBed` file.
 
-#### Model
+##### Model
 
 ```mermaid
 stateDiagram-v2
@@ -132,11 +144,11 @@ stateDiagram-v2
     convert-->Database
 ```
 
-#### Setup
+##### Setup
 
 Using the wizard, an ECS Fargate Batch instance was made.
 
-##### Job Definition
+###### Job Definition
 
 - Use the Dockerfile in this folder.
 - Create an execution role ARN in IAM:
