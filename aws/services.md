@@ -13,8 +13,8 @@ This project is a collection of Amazon Web Services, to facilitate a web fronten
 graph TD;
     JBrowse2--Request Supported Genome-->S3;
     S3--Supported Genome Data-->JBrowse2;
-    Batch--Pre-Computed Genomic Data-->S3;
 ```
+~~Batch--Pre-Computed Genomic Data-->S3;~~
 
 ## AWS Services
 

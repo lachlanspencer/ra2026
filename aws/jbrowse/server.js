@@ -3,7 +3,7 @@ const https = require('https')
 const path = require('path')
 
 const app = express()
-const CLOUDFRONT = 'd7t33wvxs76zg.cloudfront.net'
+const CLOUDFRONT = 'd1itkmm39ybfwe.cloudfront.net'
 
 app.use('/bbproxy/:file', (req, res) => {
   const options = {
@@ -11,7 +11,9 @@ app.use('/bbproxy/:file', (req, res) => {
     path: `/${req.params.file}`,
     method: 'GET',
     headers: {
-      // Forward Range header so byte-range requests work
+      'User-Agent': 'curl/8.18.0',
+      'Accept': '*/*',
+      Host: CLOUDFRONT,
       ...(req.headers['range'] ? { Range: req.headers['range'] } : {}),
     },
   }

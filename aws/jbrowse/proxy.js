@@ -2,7 +2,7 @@ const express = require('express')
 const https = require('https')
 
 const app = express()
-const CLOUDFRONT = 'd7t33wvxs76zg.cloudfront.net'
+const CLOUDFRONT = 'd1itkmm39ybfwe.cloudfront.net'
 
 app.use('/bbproxy/:file', (req, res) => {
   const options = {

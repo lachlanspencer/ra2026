@@ -56,8 +56,8 @@
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return
     const observer = new MutationObserver(() => {
       injectDownloadButton()
-      injectInsideTrackPanel()
-      injectBelowViewPanel()
+      // injectInsideTrackPanel()
+      // injectBelowViewPanel()
     })
     observer.observe(document.body, { childList: true, subtree: true })
   }
