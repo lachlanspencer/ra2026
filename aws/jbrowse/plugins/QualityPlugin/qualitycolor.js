@@ -61,7 +61,10 @@ export default class QualityColor {
     })
 
     pluginManager.jexl.addFunction('featureId', feature => {
-      return feature.get('uniqueId').replaceAll("bb-", "")
+        const uid = feature.get('uniqueId') || ''
+        // Extract just the number after "bb-"
+        const match = uid.match(/bb-(\d+)/)
+        return match ? match[1] : uid
     })
 
     // ── Main thread setup ─────────────────────────────────────────────────────

@@ -10,7 +10,8 @@ This project is a collection of Amazon Web Services, to facilitate a web fronten
 - [x] Download genome range as csv
 - [x] Colour-code guides based on pre-determined quality
 - [ ] Hide sequence in main window
-    - [ ] Else, shorten names in display
+    - [x] Hide guides based on quality
+    - [x] Else, shorten names in display
 - [ ] Select guide based on location and quality
 - [ ] Dynamically select guides based on options (i.e. guides with an off-target score > x)
     - [ ] Sliders
