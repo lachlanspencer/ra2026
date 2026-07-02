@@ -1,0 +1,58 @@
+{
+  "plugins": [
+    {
+      "name": "DownloadPlugin",
+      "url": "./plugins/DownloadPlugin/index.js"
+    },
+    {
+      "name": "UIPlugin",
+      "url": "./plugins/UIPlugin/index.js"
+    },
+    {
+      "name": "QualityPlugin",
+      "esmLoc": { "uri": "./plugins/QualityPlugin/qualitycolor.js"}
+    }
+  ],
+  "assemblies": [
+    {
+      "name": "Stony Coral",
+      "sequence": {
+        "type": "ReferenceSequenceTrack",
+        "trackId": "stony_coral_ref",
+        "adapter": {
+          "type": "IndexedFastaAdapter",
+          "fastaLocation": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.fna"
+          },
+          "faiLocation": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.fna.fai"
+          }
+        }
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "type": "FeatureTrack",
+      "trackId": "crackling_like_guides",
+      "name": "Stony Coral Guides",
+      "assemblyNames": ["Stony Coral"], 
+      "adapter": {
+        "type": "BigBedAdapter",
+        "bigBedLocation": {
+          "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.bb"
+        }
+      },
+      "displays": [
+        {
+          "type": "LinearBasicDisplay",
+          "displayId": "crackling_like_guides-LinearBasicDisplay",
+          "renderer": {
+            "type": "SvgFeatureRenderer",
+            "color1": "jexl:colorFeature(feature)"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,8 @@
     install(pluginManager) {}
 
     async configure() {
-      if (typeof window === 'undefined') return
+      if (typeof window === 'undefined' || typeof document === 'undefined') return
+
       try {
         // Load modules in dependency order
         await loadScript('/plugins/DownloadPlugin/bigbed.js')
