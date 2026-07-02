@@ -67,6 +67,63 @@
     })
   }
 
+  function injectVisibilityPanel() {
+    document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+      const viewPaper = container.closest('.MuiPaper-elevation12')
+      if (!viewPaper) return
+      const siblings = viewPaper.parentNode?.children
+      if (!siblings || siblings.length < 2) return
+      const belowDiv = siblings[siblings.length - 1]
+      if (belowDiv.querySelector('.crispr-visibility-panel')) return
+
+      const panel = document.createElement('div')
+      panel.className = 'crispr-visibility-panel'
+      panel.style.cssText = `
+        padding: 12px 16px; font-family: Roboto, sans-serif; font-size: 13px;
+        color: #333; background: #fafafa; border-top: 1px solid #ddd;
+        display: flex; gap: 16px; align-items: center;
+      `
+
+      const title = document.createElement('div')
+      title.textContent = 'Hide guides:'
+      title.style.fontWeight = '500'
+      panel.appendChild(title)
+
+      const tiers = [
+        { key: 'hideRed',    label: 'Poor (red)',       color: '#d32f2f' },
+        { key: 'hideOrange', label: 'Moderate (orange)', color: '#f57c00' },
+        { key: 'hideGrey',   label: 'Unscored (grey)',   color: '#888'    },
+      ]
+
+      tiers.forEach(({ key, label, color }) => {
+        const row = document.createElement('label')
+        row.style.cssText = 'display: flex; align-items: center; gap: 6px; cursor: pointer;'
+
+        const checkbox = document.createElement('input')
+        checkbox.type = 'checkbox'
+        checkbox.checked = false
+        checkbox.addEventListener('change', () => {
+          window.CRISPR.visibilityConfig[key] = checkbox.checked
+          window.CRISPR.updateVisibility()
+          refreshTracks()
+        })
+
+        const dot = document.createElement('span')
+        dot.style.cssText = `width: 10px; height: 10px; border-radius: 50%; background: ${color}; display: inline-block;`
+
+        const labelEl = document.createElement('span')
+        labelEl.textContent = label
+
+        row.appendChild(checkbox)
+        row.appendChild(dot)
+        row.appendChild(labelEl)
+        panel.appendChild(row)
+      })
+
+      belowDiv.appendChild(panel)
+    })
+  }
+
   function makeCheckbox(key, label, group) {
     const row = document.createElement('label')
     row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer;'
@@ -88,13 +145,14 @@
   function refreshTracks() {
     const session = window.JBrowseSession
     if (!session) return
-    // Delay to let BroadcastChannel message reach the worker before reload
     setTimeout(() => {
-      session.views.forEach(view => {
-        view.tracks.forEach(track => {
-          track.displays.forEach(display => display.reload())
-        })
-      })
+      const view = session.views[0]
+      const current = view.bpPerPx
+      // Nudge zoom to bust the block cache, then restore
+      view.setNewView(current * 1.001, view.offsetPx)
+      setTimeout(() => {
+        view.setNewView(current, view.offsetPx)
+      }, 50)
     }, 100)
   }
 
@@ -103,6 +161,7 @@
     new MutationObserver(() => {
       injectDownloadButton()
       injectWeightsPanel()
+      injectVisibilityPanel()
     }).observe(document.body, { childList: true, subtree: true })
   }
 

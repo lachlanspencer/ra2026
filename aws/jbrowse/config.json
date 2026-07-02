@@ -47,9 +47,15 @@
         {
           "type": "LinearBasicDisplay",
           "displayId": "crackling_like_guides-LinearBasicDisplay",
+          "jexlFilters": [
+            "showFeature(feature) == 'visible'"
+          ],
           "renderer": {
             "type": "SvgFeatureRenderer",
-            "color1": "jexl:colorFeature(feature)"
+            "color1": "jexl:colorFeature(feature)",
+            "labels": {
+                "name": "jexl:featureId(feature)"
+            }
           }
         }
       ]

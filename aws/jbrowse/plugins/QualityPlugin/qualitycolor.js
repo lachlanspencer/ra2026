@@ -3,17 +3,30 @@ export default class QualityColor {
   version = '1.0.0'
   install() {}
   configure(pluginManager) {
+
+    // ── Shared state (mutable, updated via BroadcastChannel) ──────────────────
     let activeBooleans = []
     let activeContinuous = []
+    let hideRed    = false
+    let hideOrange = false
+    let hideGrey   = false
 
-    const channel = new BroadcastChannel('crispr-quality')
-    channel.onmessage = (event) => {
-      activeBooleans = event.data.activeBooleans
+    // ── BroadcastChannels (work in both main thread and workers) ─────────────
+    const colorChannel = new BroadcastChannel('crispr-quality')
+    colorChannel.onmessage = (event) => {
+      activeBooleans  = event.data.activeBooleans
       activeContinuous = event.data.activeContinuous
-      console.log('Received config:', activeBooleans, activeContinuous)
     }
 
-    pluginManager.jexl.addFunction('colorFeature', feature => {
+    const visChannel = new BroadcastChannel('crispr-visibility')
+    visChannel.onmessage = (event) => {
+        hideRed    = event.data.hideRed
+        hideOrange = event.data.hideOrange
+        hideGrey   = event.data.hideGrey
+    }
+
+    // ── Shared color logic ────────────────────────────────────────────────────
+    function getColor(feature) {
       for (const key of activeBooleans) {
         if (parseFloat(feature.get(key)) !== 1) return 'red'
       }
@@ -32,28 +45,62 @@ export default class QualityColor {
       if (avg >= 67) return 'green'
       if (avg >= 34) return 'orange'
       return 'red'
+    }
+
+    // ── Jexl functions ────────────────────────────────────────────────────────
+    pluginManager.jexl.addFunction('colorFeature', feature => {
+      return getColor(feature)
     })
 
+    pluginManager.jexl.addFunction('showFeature', feature => {
+        const color = getColor(feature)
+        if (color === 'red'    && hideRed)    return 'hide'
+        if (color === 'orange' && hideOrange) return 'hide'
+        if (color === 'grey'   && hideGrey)   return 'hide'
+        return 'visible'
+    })
+
+    pluginManager.jexl.addFunction('featureId', feature => {
+      return feature.get('uniqueId').replaceAll("bb-", "")
+    })
+
+    // ── Main thread setup ─────────────────────────────────────────────────────
     if (typeof window !== 'undefined') {
       window.CRISPR = window.CRISPR || {}
+
       window.CRISPR.qualityConfig = {
-        continuous: { mitOfftargetscore: false, cfdOfftargetscore: false },
+        continuous: {
+          mitOfftargetscore: false,
+          cfdOfftargetscore: false,
+        },
         booleans: {
-          passedOffTargetScore: false, passedBowtie: false,
-          acceptedBySgRnaScorer: false, acceptedByMm10db: false,
-          passedSecondaryStructure: false, passedG20: false,
-          passedTTTT: false, passedATPercent: false,
+          passedOffTargetScore:       false,
+          passedBowtie:               false,
+          acceptedBySgRnaScorer:      false,
+          acceptedByMm10db:           false,
+          passedSecondaryStructure:   false,
+          passedG20:                  false,
+          passedTTTT:                 false,
+          passedATPercent:            false,
         }
+      }
+
+      window.CRISPR.visibilityConfig = {
+        hideRed:    false,
+        hideOrange: false,
+        hideGrey:   false,
       }
 
       window.CRISPR.updateColorFunction = () => {
         const { continuous, booleans } = window.CRISPR.qualityConfig
-        const data = {
-          activeBooleans: Object.entries(booleans).filter(([,v]) => v).map(([k]) => k),
-          activeContinuous: Object.entries(continuous).filter(([,v]) => v).map(([k]) => k),
-        }
-        console.log('Broadcasting:', data)
-        channel.postMessage(data)
+        colorChannel.postMessage({
+          activeBooleans:  Object.entries(booleans).filter(([, v]) => v).map(([k]) => k),
+          activeContinuous: Object.entries(continuous).filter(([, v]) => v).map(([k]) => k),
+        })
+      }
+
+      window.CRISPR.updateVisibility = () => {
+        visChannel.postMessage(window.CRISPR.visibilityConfig)
       }
     }
   }
