@@ -4,14 +4,16 @@ export default class QualityColor {
   install() {}
   configure(pluginManager) {
 
-    // ── Shared state (mutable, updated via BroadcastChannel) ──────────────────
+    // Shared state (mutable, updated via BroadcastChannel)
     let activeBooleans = []
     let continuousThresholds = {}
     let hideRed    = false
     let hideOrange = false
     let hideGrey   = false
+    let locationMin = null
+    let locationMax = null
 
-    // ── BroadcastChannels (work in both main thread and workers) ─────────────
+    // BroadcastChannels (work in both main thread and workers)
     const colorChannel = new BroadcastChannel('crackling-quality')
     colorChannel.onmessage = (event) => {
       activeBooleans       = event.data.activeBooleans
@@ -25,7 +27,13 @@ export default class QualityColor {
       hideGrey   = event.data.hideGrey
     }
 
-    // ── Score a single continuous value against its threshold ─────────────────
+    const locChannel = new BroadcastChannel('crackling-location')
+    locChannel.onmessage = (event) => {
+      locationMin = event.data.locationMin
+      locationMax = event.data.locationMax
+    }
+
+    // Score a single continuous value against its threshold
     // Returns 0 (red), 1 (orange), 2 (green)
     function scoreValue(value, threshold) {
       if (value < threshold) return 0
@@ -36,37 +44,33 @@ export default class QualityColor {
       return 2
     }
 
-    // ── Shared color logic ────────────────────────────────────────────────────
-    // getValue is a function: key => value, works for both .get() and plain objects
+    // Shared color logic
     function getColor(getValue) {
-      // Boolean check — instant red if any checked boolean fails
       for (const key of activeBooleans) {
         if (parseFloat(getValue(key)) !== 1) return 'red'
       }
-
-      // Continuous scores
       const activeKeys = Object.keys(continuousThresholds)
       if (activeKeys.length === 0) return 'grey'
-
       const scores = activeKeys.map(key => {
         const val = parseFloat(getValue(key))
         return isNaN(val) ? 0 : scoreValue(val, continuousThresholds[key])
       })
-
-      // If any score is red (0), overall is red
       if (scores.includes(0)) return 'red'
-
       const avg = scores.reduce((a, b) => a + b, 0) / scores.length
       if (avg >= 1.5) return 'green'
       return 'orange'
     }
 
-    // ── Jexl functions ────────────────────────────────────────────────────────
+    // Jexl functions
     pluginManager.jexl.addFunction('colorFeature', feature => {
       return getColor(key => feature.get(key))
     })
 
     pluginManager.jexl.addFunction('showFeature', feature => {
+      // Location filter
+      if (locationMin !== null && feature.get('start') < locationMin) return 'hide'
+      if (locationMax !== null && feature.get('end')   > locationMax) return 'hide'
+
       const color = getColor(key => feature.get(key))
       if (color === 'red'    && hideRed)    return 'hide'
       if (color === 'orange' && hideOrange) return 'hide'
@@ -81,6 +85,8 @@ export default class QualityColor {
     })
 
     pluginManager.jexl.addFunction('featureLabel', feature => {
+      if (locationMin !== null && feature.start < locationMin) return ''
+      if (locationMax !== null && feature.end   > locationMax) return ''
       const color = getColor(key => feature[key])
       if (color === 'red'    && hideRed)    return ''
       if (color === 'orange' && hideOrange) return ''
@@ -90,12 +96,11 @@ export default class QualityColor {
       return match ? match[1] : uid
     })
 
-    // ── Main thread setup ─────────────────────────────────────────────────────
+    //  Main thread setup ─
     if (typeof window !== 'undefined') {
       window.crackling = window.crackling || {}
 
       window.crackling.qualityConfig = {
-        // Slider values 0-100 (0 = include all, 100 = soft deactivator)
         continuous: {
           mitOfftargetscore: 0,
           cfdOfftargetscore: 0,
@@ -118,6 +123,11 @@ export default class QualityColor {
         hideGrey:   false,
       }
 
+      window.crackling.locationConfig = {
+        locationMin: null,
+        locationMax: null,
+      }
+
       window.crackling.updateColorFunction = () => {
         const { continuous, booleans } = window.crackling.qualityConfig
         colorChannel.postMessage({
@@ -128,6 +138,10 @@ export default class QualityColor {
 
       window.crackling.updateVisibility = () => {
         visChannel.postMessage(window.crackling.visibilityConfig)
+      }
+
+      window.crackling.updateLocation = () => {
+        locChannel.postMessage(window.crackling.locationConfig)
       }
     }
   }

@@ -109,14 +109,6 @@
     if (!config) return 'grey'
 
     const cols = (f.rest || '').split('\t')
-    // Map column indices to field names matching your BED format
-    // cols[0]=name/seq, cols[1]=score, cols[2]=strand, cols[3]=sgrnascorer2score
-    // cols[4]=isUnique, cols[5]=passedG20, cols[6]=passedTTTT, cols[7]=passedATPercent
-    // cols[8]=passedSecondaryStructure, cols[9]=ssL1, cols[10]=ssStructure
-    // cols[11]=ssEnergy, cols[12]=acceptedByMm10db, cols[13]=acceptedBySgRnaScorer
-    // cols[14]=consensusCount, cols[15]=passedBowtie, cols[16]=passedOffTargetScore
-    // cols[17]=AT, cols[18]=bowtieChr, cols[19]=bowtieStart, cols[20]=bowtieEnd
-    // cols[21]=mitOfftargetscore, cols[22]=cfdOfftargetscore, cols[23]=passedAvoidLeadingT
     const fieldIndex = {
       passedG20:                5,
       passedTTTT:               6,

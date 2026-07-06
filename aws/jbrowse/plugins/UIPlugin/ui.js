@@ -34,8 +34,7 @@
         color: #333; background: #fafafa; border-top: 1px solid #ddd;
         display: flex; gap: 32px;
       `
-
-      // ── Continuous scores with sliders ──────────────────────────────────────
+      // Continuous scores with sliders
       const continuousSection = document.createElement('div')
       const continuousTitle = document.createElement('div')
       continuousTitle.textContent = 'Continuous Scores (min threshold)'
@@ -46,7 +45,7 @@
         { key: 'cfdOfftargetscore', label: 'CFD Off-target Score' },
       ].forEach(({ key, label }) => continuousSection.appendChild(makeSlider(key, label)))
 
-      // ── Boolean filters with checkboxes ─────────────────────────────────────
+      // Boolean filters with checkboxes
       const booleanSection = document.createElement('div')
       const booleanTitle = document.createElement('div')
       booleanTitle.textContent = 'Boolean Filters (fail = instant red)'
@@ -139,7 +138,6 @@
         color: #333; background: #fafafa; border-top: 1px solid #ddd;
         display: flex; gap: 16px; align-items: center;
       `
-
       const title = document.createElement('div')
       title.textContent = 'Hide guides:'
       title.style.fontWeight = '500'
@@ -180,6 +178,109 @@
     })
   }
 
+  function injectLocationPanel() {
+    document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+      const viewPaper = container.closest('.MuiPaper-elevation12')
+      if (!viewPaper) return
+      const siblings = viewPaper.parentNode?.children
+      if (!siblings || siblings.length < 2) return
+      const belowDiv = siblings[siblings.length - 1]
+      if (belowDiv.querySelector('.crispr-location-panel')) return
+
+      const panel = document.createElement('div')
+      panel.className = 'crispr-location-panel'
+      panel.style.cssText = `
+        padding: 12px 16px; font-family: Roboto, sans-serif; font-size: 13px;
+        color: #333; background: #fafafa; border-top: 1px solid #ddd;
+        display: flex; gap: 12px; align-items: center;
+      `
+
+      const title = document.createElement('div')
+      title.textContent = 'Location range:'
+      title.style.fontWeight = '500'
+      panel.appendChild(title)
+
+      const makeNumberInput = (placeholder) => {
+        const input = document.createElement('input')
+        input.type = 'number'
+        input.placeholder = placeholder
+        input.min = 0
+        input.style.cssText = `
+          width: 130px; padding: 4px 8px; border: 1px solid #ccc;
+          border-radius: 4px; font-size: 13px; font-family: Roboto, sans-serif;
+        `
+        return input
+      }
+
+      const lowInput  = makeNumberInput('Start (e.g. 100000)')
+      const highInput = makeNumberInput('End (e.g. 150000)')
+
+      const separator = document.createElement('span')
+      separator.textContent = '–'
+
+      const goBtn = document.createElement('button')
+      goBtn.textContent = 'Go'
+      goBtn.style.cssText = `
+        padding: 4px 12px; background: #5c6bc0; color: white; border: none;
+        border-radius: 4px; cursor: pointer; font-size: 13px; font-family: Roboto, sans-serif;
+      `
+
+      const resetBtn = document.createElement('button')
+      resetBtn.textContent = 'Reset'
+      resetBtn.style.cssText = `
+        padding: 4px 12px; background: none; color: #5c6bc0; border: 1px solid #5c6bc0;
+        border-radius: 4px; cursor: pointer; font-size: 13px; font-family: Roboto, sans-serif;
+      `
+
+      goBtn.addEventListener('click', () => {
+        const low  = parseInt(lowInput.value)
+        const high = parseInt(highInput.value)
+        if (isNaN(low) || isNaN(high) || low >= high) {
+          alert('Please enter a valid range (start must be less than end)')
+          return
+        }
+        // Navigate viewport to range AND set location filter
+        const session = window.JBrowseSession
+        if (!session) return
+        const view = session.views[0]
+        const region = view.displayedRegions[0]
+        view.navToLocString(`${region.refName}:${low}..${high}`)
+        window.crackling.locationConfig.locationMin = low
+        window.crackling.locationConfig.locationMax = high
+        window.crackling.updateLocation()
+        refreshTracks()
+      })
+
+      resetBtn.addEventListener('click', () => {
+        lowInput.value  = ''
+        highInput.value = ''
+        // Reset location filter and navigate back to full chromosome
+        window.crackling.locationConfig.locationMin = null
+        window.crackling.locationConfig.locationMax = null
+        window.crackling.updateLocation()
+        const session = window.JBrowseSession
+        if (!session) return
+        const view = session.views[0]
+        const region = view.displayedRegions[0]
+        view.navToLocString(`${region.refName}:${region.start}..${region.end}`)
+        refreshTracks()
+      })
+
+      ;[lowInput, highInput].forEach(input => {
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') goBtn.click()
+        })
+      })
+
+      panel.appendChild(lowInput)
+      panel.appendChild(separator)
+      panel.appendChild(highInput)
+      panel.appendChild(goBtn)
+      panel.appendChild(resetBtn)
+      belowDiv.appendChild(panel)
+    })
+  }
+
   function refreshTracks() {
     const session = window.JBrowseSession
     if (!session) return
@@ -199,6 +300,7 @@
       injectDownloadButton()
       injectWeightsPanel()
       injectVisibilityPanel()
+      injectLocationPanel()
     }).observe(document.body, { childList: true, subtree: true })
   }
 
