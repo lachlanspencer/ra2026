@@ -1,11 +1,14 @@
 (function (crackling) {
-  const BIG_BED_URL = '/bbproxy/stony_coral.bb'
+  // Cache of parsed per-file metadata, keyed by bigBedUrl, so repeated
+  // queries against the same genome/track don't re-fetch the header,
+  // chrom B+ tree, and R-tree index every time.
+  const fileMetaCache = new Map()
 
-  async function fetchRange(startByte, endByte) {
-    const res = await fetch(BIG_BED_URL, {
+  async function fetchRange(bigBedUrl, startByte, endByte) {
+    const res = await fetch(bigBedUrl, {
       headers: { Range: `bytes=${startByte}-${endByte}` }
     })
-    if (!res.ok && res.status !== 206) throw new Error(`Fetch failed: ${res.status}`)
+    if (!res.ok && res.status !== 206) throw new Error(`Fetch failed: ${res.status} for ${bigBedUrl}`)
     return res.arrayBuffer()
   }
 
@@ -76,10 +79,10 @@
     return blocks
   }
 
-  async function fetchAndParseBlocks(blocks, chromId, queryStart, queryEnd, le) {
+  async function fetchAndParseBlocks(bigBedUrl, blocks, chromId, queryStart, queryEnd, le) {
     const features = []
     for (const { offset, size } of blocks) {
-      const compressed = new Uint8Array(await fetchRange(offset, offset + size - 1))
+      const compressed = new Uint8Array(await fetchRange(bigBedUrl, offset, offset + size - 1))
       const stream = new DecompressionStream('deflate')
       const writer = stream.writable.getWriter()
       const reader = stream.readable.getReader()
@@ -118,25 +121,57 @@
     return features
   }
 
-  async function queryBigBed(queryRefName, queryStart, queryEnd) {
+  // Fetches and caches the header + chrom-tree + R-tree-offset info for a
+  // given bigBedUrl. Safe to call repeatedly; only fetches over the network
+  // once per URL.
+  async function getFileMeta(bigBedUrl) {
+    if (fileMetaCache.has(bigBedUrl)) return fileMetaCache.get(bigBedUrl)
+
     const le = true
-    const headerBuf = await fetchRange(0, 63)
+    const headerBuf = await fetchRange(bigBedUrl, 0, 63)
     const dv = new DataView(headerBuf)
-    if (dv.getUint32(0, le) !== 0x8789F2EB) throw new Error('Not a BigBed file')
+    if (dv.getUint32(0, le) !== 0x8789F2EB) throw new Error(`Not a BigBed file: ${bigBedUrl}`)
 
     const chromTreeOffset     = Number(dv.getBigUint64(8, le))
     const unzoomedIndexOffset = Number(dv.getBigUint64(24, le))
 
-    const chromTreeBuf = await fetchRange(chromTreeOffset, chromTreeOffset + 65535)
-    const chromId = getChromId(chromTreeBuf, queryRefName, le)
-    if (chromId === null) throw new Error(`Chromosome "${queryRefName}" not found in BigBed`)
+    const chromTreeBuf = await fetchRange(bigBedUrl, chromTreeOffset, chromTreeOffset + 65535)
 
-    const rTreeBuf = await fetchRange(unzoomedIndexOffset, unzoomedIndexOffset + 524287)
+    const meta = { le, unzoomedIndexOffset, chromTreeBuf }
+    fileMetaCache.set(bigBedUrl, meta)
+    return meta
+  }
+
+  /**
+   * Query a BigBed file for features overlapping a region.
+   *
+   * @param {string} bigBedUrl - URL (or bbproxy path) of the .bb file to query.
+   * @param {string} queryRefName - chromosome/contig name.
+   * @param {number} queryStart
+   * @param {number} queryEnd
+   */
+  async function queryBigBed(bigBedUrl, queryRefName, queryStart, queryEnd) {
+    if (!bigBedUrl) throw new Error('queryBigBed requires a bigBedUrl argument')
+
+    const { le, unzoomedIndexOffset, chromTreeBuf } = await getFileMeta(bigBedUrl)
+
+    const chromId = getChromId(chromTreeBuf, queryRefName, le)
+    if (chromId === null) throw new Error(`Chromosome "${queryRefName}" not found in BigBed: ${bigBedUrl}`)
+
+    const rTreeBuf = await fetchRange(bigBedUrl, unzoomedIndexOffset, unzoomedIndexOffset + 524287)
     const blocks = getRTreeBlocks(rTreeBuf, unzoomedIndexOffset, chromId, queryStart, queryEnd, le)
 
-    return fetchAndParseBlocks(blocks, chromId, queryStart, queryEnd, le)
+    return fetchAndParseBlocks(bigBedUrl, blocks, chromId, queryStart, queryEnd, le)
+  }
+
+  // Optional helper to clear cached metadata, e.g. if a file on the server
+  // has been replaced/updated.
+  function clearBigBedCache(bigBedUrl) {
+    if (bigBedUrl) fileMetaCache.delete(bigBedUrl)
+    else fileMetaCache.clear()
   }
 
   crackling.queryBigBed = queryBigBed
+  crackling.clearBigBedCache = clearBigBedCache
 
 })(window.crackling = window.crackling || {})

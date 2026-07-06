@@ -21,6 +21,49 @@
     return { refName: region.refName, start: visStart, end: visEnd }
   }
 
+  // Finds the URL of the BigBed file backing the CRISPR track currently
+  // displayed in the view, by reading it straight off the track's own
+  // config (adapter.bigBedLocation.uri) rather than hardcoding a path.
+  function getBigBedUrl() {
+    const session = window.JBrowseSession
+    if (!session) throw new Error('JBrowseSession not available')
+    const view = session.views[0]
+    if (!view) throw new Error('No views found')
+
+    const bigBedTracks = (view.tracks || []).filter(t => {
+      try {
+        const snapshot = JSON.parse(JSON.stringify(t.configuration?.adapter))
+        return snapshot?.type === 'BigBedAdapter'
+      } catch {
+        return false
+      }
+    })
+
+    if (bigBedTracks.length === 0) {
+      throw new Error('No BigBed track found in the current view')
+    }
+    if (bigBedTracks.length > 1) {
+      throw new Error(
+        'Multiple BigBed tracks found in the current view; unable to determine which one to download from'
+      )
+    }
+
+    // The live config is a MobX/MST node whose leaf values (like
+    // bigBedLocation.uri) don't reliably resolve through direct property
+    // chaining. Forcing a JSON snapshot flattens it into a plain object we
+    // can safely read.
+    let adapterSnapshot
+    try {
+      adapterSnapshot = JSON.parse(JSON.stringify(bigBedTracks[0].configuration.adapter))
+    } catch (err) {
+      throw new Error(`Failed to read BigBed track configuration: ${err.message}`)
+    }
+
+    const uri = adapterSnapshot?.bigBedLocation?.uri
+    if (!uri) throw new Error('BigBed track found but has no bigBedLocation.uri configured')
+    return uri
+  }
+
   function featuresToCsv(refName, features) {
     const rows = [CSV_HEADERS.join(',')]
     for (const f of features) {
@@ -76,7 +119,8 @@
   async function handleDownload() {
     try {
       const { refName, start, end } = getVisibleRegion()
-      const features = await crackling.queryBigBed(refName, start, end)
+      const bigBedUrl = getBigBedUrl()
+      const features = await crackling.queryBigBed(bigBedUrl, refName, start, end)
 
       if (features.length === 0) {
         alert(`No features found in ${refName}:${start}-${end}`)
@@ -154,5 +198,6 @@
 
   crackling.handleDownload = handleDownload
   crackling.getVisibleRegion = getVisibleRegion
+  crackling.getBigBedUrl = getBigBedUrl
 
 })(window.crackling = window.crackling || {})
