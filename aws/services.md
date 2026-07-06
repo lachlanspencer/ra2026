@@ -13,6 +13,8 @@ This project is a collection of Amazon Web Services, to facilitate a web fronten
     - [x] Hide guides based on quality
     - [x] Else, shorten names in display
 - [ ] Select guide based on location and quality
+    - [x] Quality
+    - [ ] Location
 - [ ] Dynamically select guides based on options (i.e. guides with an off-target score > x)
     - [ ] Sliders
     - [ ] Else, separate tracks

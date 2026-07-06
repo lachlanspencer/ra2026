@@ -20,7 +20,7 @@
         await loadScript('/plugins/DownloadPlugin/bigbed.js')
         await loadScript('/plugins/DownloadPlugin/download.js')
         // Start the UI
-        window.CRISPR.mountUI()
+        window.crackling.mountUI()
       } catch (err) {
         console.error('CRISPRPlugin failed to load:', err)
       }

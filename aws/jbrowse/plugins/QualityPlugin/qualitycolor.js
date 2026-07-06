@@ -69,9 +69,9 @@ export default class QualityColor {
 
     // ── Main thread setup ─────────────────────────────────────────────────────
     if (typeof window !== 'undefined') {
-      window.CRISPR = window.CRISPR || {}
+      window.crackling = window.crackling || {}
 
-      window.CRISPR.qualityConfig = {
+      window.crackling.qualityConfig = {
         continuous: {
           mitOfftargetscore: false,
           cfdOfftargetscore: false,
@@ -88,22 +88,22 @@ export default class QualityColor {
         }
       }
 
-      window.CRISPR.visibilityConfig = {
+      window.crackling.visibilityConfig = {
         hideRed:    false,
         hideOrange: false,
         hideGrey:   false,
       }
 
-      window.CRISPR.updateColorFunction = () => {
-        const { continuous, booleans } = window.CRISPR.qualityConfig
+      window.crackling.updateColorFunction = () => {
+        const { continuous, booleans } = window.crackling.qualityConfig
         colorChannel.postMessage({
           activeBooleans:  Object.entries(booleans).filter(([, v]) => v).map(([k]) => k),
           activeContinuous: Object.entries(continuous).filter(([, v]) => v).map(([k]) => k),
         })
       }
 
-      window.CRISPR.updateVisibility = () => {
-        visChannel.postMessage(window.CRISPR.visibilityConfig)
+      window.crackling.updateVisibility = () => {
+        visChannel.postMessage(window.crackling.visibilityConfig)
       }
     }
   }

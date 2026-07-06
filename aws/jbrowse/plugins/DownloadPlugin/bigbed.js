@@ -1,4 +1,4 @@
-(function (CRISPR) {
+(function (crackling) {
   const BIG_BED_URL = '/bbproxy/stony_coral.bb'
 
   async function fetchRange(startByte, endByte) {
@@ -137,6 +137,6 @@
     return fetchAndParseBlocks(blocks, chromId, queryStart, queryEnd, le)
   }
 
-  CRISPR.queryBigBed = queryBigBed
+  crackling.queryBigBed = queryBigBed
 
-})(window.CRISPR = window.CRISPR || {})
+})(window.crackling = window.crackling || {})

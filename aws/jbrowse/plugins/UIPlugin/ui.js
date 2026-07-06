@@ -1,11 +1,11 @@
-(function (CRISPR) {
+(function (crackling) {
   function injectDownloadButton() {
     document.querySelectorAll('[data-testid="view_menu_icon"]').forEach(menuBtn => {
       if (menuBtn.parentNode.querySelector('.crispr-btn')) return
       const btn = document.createElement('button')
       btn.className = 'crispr-btn'
       btn.textContent = 'Download Range'
-      btn.title = 'Download CRISPR guides for visible region'
+      btn.title = 'Download crackling guides for visible region'
       btn.style.cssText = `
         background: none; border: none; cursor: pointer; color: white;
         font-size: 13px; font-weight: 500; padding: 4px 8px;
@@ -13,7 +13,7 @@
       `
       btn.onmouseover = () => btn.style.background = 'rgba(255,255,255,0.15)'
       btn.onmouseout  = () => btn.style.background = 'none'
-      btn.addEventListener('click', CRISPR.handleDownload)
+      btn.addEventListener('click', crackling.handleDownload)
       menuBtn.parentNode.insertBefore(btn, menuBtn.nextSibling)
     })
   }
@@ -103,8 +103,8 @@
         checkbox.type = 'checkbox'
         checkbox.checked = false
         checkbox.addEventListener('change', () => {
-          window.CRISPR.visibilityConfig[key] = checkbox.checked
-          window.CRISPR.updateVisibility()
+          window.crackling.visibilityConfig[key] = checkbox.checked
+          window.crackling.updateVisibility()
           refreshTracks()
         })
 
@@ -131,8 +131,8 @@
     checkbox.type = 'checkbox'
     checkbox.checked = false
     checkbox.addEventListener('change', () => {
-      window.CRISPR.qualityConfig[group][key] = checkbox.checked
-      window.CRISPR.updateColorFunction()
+      window.crackling.qualityConfig[group][key] = checkbox.checked
+      window.crackling.updateColorFunction()
       refreshTracks()
     })
     const labelEl = document.createElement('span')
@@ -165,6 +165,6 @@
     }).observe(document.body, { childList: true, subtree: true })
   }
 
-  CRISPR.mountUI = mountUI
+  crackling.mountUI = mountUI
 
-})(window.CRISPR = window.CRISPR || {})
+})(window.crackling = window.crackling || {})
