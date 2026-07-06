@@ -35,16 +35,18 @@
         display: flex; gap: 32px;
       `
 
+      // ── Continuous scores with sliders ──────────────────────────────────────
       const continuousSection = document.createElement('div')
       const continuousTitle = document.createElement('div')
-      continuousTitle.textContent = 'Continuous Scores (averaged)'
+      continuousTitle.textContent = 'Continuous Scores (min threshold)'
       continuousTitle.style.cssText = 'font-weight: 500; margin-bottom: 8px;'
       continuousSection.appendChild(continuousTitle)
       ;[
-        { key: 'mitOfftargetscore', label: 'MIT Off-target Score (0-100)' },
-        { key: 'cfdOfftargetscore', label: 'CFD Off-target Score (0-100)' },
-      ].forEach(({ key, label }) => continuousSection.appendChild(makeCheckbox(key, label, 'continuous')))
+        { key: 'mitOfftargetscore', label: 'MIT Off-target Score' },
+        { key: 'cfdOfftargetscore', label: 'CFD Off-target Score' },
+      ].forEach(({ key, label }) => continuousSection.appendChild(makeSlider(key, label)))
 
+      // ── Boolean filters with checkboxes ─────────────────────────────────────
       const booleanSection = document.createElement('div')
       const booleanTitle = document.createElement('div')
       booleanTitle.textContent = 'Boolean Filters (fail = instant red)'
@@ -59,12 +61,66 @@
         { key: 'passedG20',                label: 'Passed G20' },
         { key: 'passedTTTT',               label: 'Passed TTTT' },
         { key: 'passedATPercent',          label: 'Passed AT Percent' },
-      ].forEach(({ key, label }) => booleanSection.appendChild(makeCheckbox(key, label, 'booleans')))
+      ].forEach(({ key, label }) => booleanSection.appendChild(makeCheckbox(key, label)))
 
       panel.appendChild(continuousSection)
       panel.appendChild(booleanSection)
       belowDiv.appendChild(panel)
     })
+  }
+
+  function makeSlider(key, label) {
+    const row = document.createElement('div')
+    row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;'
+
+    const labelEl = document.createElement('span')
+    labelEl.textContent = label
+    labelEl.style.cssText = 'width: 180px; flex-shrink: 0;'
+
+    const slider = document.createElement('input')
+    slider.type = 'range'
+    slider.min = 0
+    slider.max = 100
+    slider.step = 1
+    slider.value = window.crackling.qualityConfig.continuous[key] ?? 0
+    slider.style.cssText = 'width: 120px;'
+
+    const valueEl = document.createElement('span')
+    valueEl.textContent = slider.value
+    valueEl.style.cssText = 'width: 28px; text-align: right;'
+
+    slider.addEventListener('input', () => {
+      valueEl.textContent = slider.value
+    })
+
+    slider.addEventListener('change', () => {
+      window.crackling.qualityConfig.continuous[key] = parseFloat(slider.value)
+      window.crackling.updateColorFunction()
+      refreshTracks()
+    })
+
+    row.appendChild(labelEl)
+    row.appendChild(slider)
+    row.appendChild(valueEl)
+    return row
+  }
+
+  function makeCheckbox(key, label) {
+    const row = document.createElement('label')
+    row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer;'
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked = false
+    checkbox.addEventListener('change', () => {
+      window.crackling.qualityConfig.booleans[key] = checkbox.checked
+      window.crackling.updateColorFunction()
+      refreshTracks()
+    })
+    const labelEl = document.createElement('span')
+    labelEl.textContent = label
+    row.appendChild(checkbox)
+    row.appendChild(labelEl)
+    return row
   }
 
   function injectVisibilityPanel() {
@@ -90,7 +146,7 @@
       panel.appendChild(title)
 
       const tiers = [
-        { key: 'hideRed',    label: 'Poor (red)',       color: '#d32f2f' },
+        { key: 'hideRed',    label: 'Poor (red)',        color: '#d32f2f' },
         { key: 'hideOrange', label: 'Moderate (orange)', color: '#f57c00' },
         { key: 'hideGrey',   label: 'Unscored (grey)',   color: '#888'    },
       ]
@@ -124,31 +180,12 @@
     })
   }
 
-  function makeCheckbox(key, label, group) {
-    const row = document.createElement('label')
-    row.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px; cursor: pointer;'
-    const checkbox = document.createElement('input')
-    checkbox.type = 'checkbox'
-    checkbox.checked = false
-    checkbox.addEventListener('change', () => {
-      window.crackling.qualityConfig[group][key] = checkbox.checked
-      window.crackling.updateColorFunction()
-      refreshTracks()
-    })
-    const labelEl = document.createElement('span')
-    labelEl.textContent = label
-    row.appendChild(checkbox)
-    row.appendChild(labelEl)
-    return row
-  }
-
   function refreshTracks() {
     const session = window.JBrowseSession
     if (!session) return
     setTimeout(() => {
       const view = session.views[0]
       const current = view.bpPerPx
-      // Nudge zoom to bust the block cache, then restore
       view.setNewView(current * 1.001, view.offsetPx)
       setTimeout(() => {
         view.setNewView(current, view.offsetPx)

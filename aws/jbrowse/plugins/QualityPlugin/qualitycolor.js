@@ -6,65 +6,88 @@ export default class QualityColor {
 
     // ── Shared state (mutable, updated via BroadcastChannel) ──────────────────
     let activeBooleans = []
-    let activeContinuous = []
+    let continuousThresholds = {}
     let hideRed    = false
     let hideOrange = false
     let hideGrey   = false
 
     // ── BroadcastChannels (work in both main thread and workers) ─────────────
-    const colorChannel = new BroadcastChannel('crispr-quality')
+    const colorChannel = new BroadcastChannel('crackling-quality')
     colorChannel.onmessage = (event) => {
-      activeBooleans  = event.data.activeBooleans
-      activeContinuous = event.data.activeContinuous
+      activeBooleans       = event.data.activeBooleans
+      continuousThresholds = event.data.continuousThresholds
     }
 
-    const visChannel = new BroadcastChannel('crispr-visibility')
+    const visChannel = new BroadcastChannel('crackling-visibility')
     visChannel.onmessage = (event) => {
-        hideRed    = event.data.hideRed
-        hideOrange = event.data.hideOrange
-        hideGrey   = event.data.hideGrey
+      hideRed    = event.data.hideRed
+      hideOrange = event.data.hideOrange
+      hideGrey   = event.data.hideGrey
+    }
+
+    // ── Score a single continuous value against its threshold ─────────────────
+    // Returns 0 (red), 1 (orange), 2 (green)
+    function scoreValue(value, threshold) {
+      if (value < threshold) return 0
+      const remaining = 100 - threshold
+      if (remaining === 0) return 2
+      const relativePosition = (value - threshold) / remaining
+      if (relativePosition < 0.33) return 1
+      return 2
     }
 
     // ── Shared color logic ────────────────────────────────────────────────────
-    function getColor(feature) {
+    // getValue is a function: key => value, works for both .get() and plain objects
+    function getColor(getValue) {
+      // Boolean check — instant red if any checked boolean fails
       for (const key of activeBooleans) {
-        if (parseFloat(feature.get(key)) !== 1) return 'red'
+        if (parseFloat(getValue(key)) !== 1) return 'red'
       }
-      if (activeContinuous.length === 0) {
-        if (activeBooleans.length > 0) return 'green'
-        
-        return 'grey'
-      }
-      let sum = 0, count = 0
-      for (const key of activeContinuous) {
-        const val = parseFloat(feature.get(key))
-        if (!isNaN(val)) { sum += val; count++ }
-      }
-      if (count === 0) return 'grey'
-      const avg = sum / count
-      if (avg >= 67) return 'green'
-      if (avg >= 34) return 'orange'
-      return 'red'
+
+      // Continuous scores
+      const activeKeys = Object.keys(continuousThresholds)
+      if (activeKeys.length === 0) return 'grey'
+
+      const scores = activeKeys.map(key => {
+        const val = parseFloat(getValue(key))
+        return isNaN(val) ? 0 : scoreValue(val, continuousThresholds[key])
+      })
+
+      // If any score is red (0), overall is red
+      if (scores.includes(0)) return 'red'
+
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length
+      if (avg >= 1.5) return 'green'
+      return 'orange'
     }
 
     // ── Jexl functions ────────────────────────────────────────────────────────
     pluginManager.jexl.addFunction('colorFeature', feature => {
-      return getColor(feature)
+      return getColor(key => feature.get(key))
     })
 
     pluginManager.jexl.addFunction('showFeature', feature => {
-        const color = getColor(feature)
-        if (color === 'red'    && hideRed)    return 'hide'
-        if (color === 'orange' && hideOrange) return 'hide'
-        if (color === 'grey'   && hideGrey)   return 'hide'
-        return 'visible'
+      const color = getColor(key => feature.get(key))
+      if (color === 'red'    && hideRed)    return 'hide'
+      if (color === 'orange' && hideOrange) return 'hide'
+      if (color === 'grey'   && hideGrey)   return 'hide'
+      return 'visible'
     })
 
     pluginManager.jexl.addFunction('featureId', feature => {
-        const uid = feature.get('uniqueId') || ''
-        // Extract just the number after "bb-"
-        const match = uid.match(/bb-(\d+)/)
-        return match ? match[1] : uid
+      const uid = feature.get('uniqueId') || ''
+      const match = uid.match(/bb-(\d+)/)
+      return match ? match[1] : uid
+    })
+
+    pluginManager.jexl.addFunction('featureLabel', feature => {
+      const color = getColor(key => feature[key])
+      if (color === 'red'    && hideRed)    return ''
+      if (color === 'orange' && hideOrange) return ''
+      if (color === 'grey'   && hideGrey)   return ''
+      const uid = feature.uniqueId || ''
+      const match = uid.match(/bb-(\d+)/)
+      return match ? match[1] : uid
     })
 
     // ── Main thread setup ─────────────────────────────────────────────────────
@@ -72,9 +95,10 @@ export default class QualityColor {
       window.crackling = window.crackling || {}
 
       window.crackling.qualityConfig = {
+        // Slider values 0-100 (0 = include all, 100 = soft deactivator)
         continuous: {
-          mitOfftargetscore: false,
-          cfdOfftargetscore: false,
+          mitOfftargetscore: 0,
+          cfdOfftargetscore: 0,
         },
         booleans: {
           passedOffTargetScore:       false,
@@ -97,8 +121,8 @@ export default class QualityColor {
       window.crackling.updateColorFunction = () => {
         const { continuous, booleans } = window.crackling.qualityConfig
         colorChannel.postMessage({
-          activeBooleans:  Object.entries(booleans).filter(([, v]) => v).map(([k]) => k),
-          activeContinuous: Object.entries(continuous).filter(([, v]) => v).map(([k]) => k),
+          activeBooleans:       Object.entries(booleans).filter(([, v]) => v).map(([k]) => k),
+          continuousThresholds: continuous,
         })
       }
 
