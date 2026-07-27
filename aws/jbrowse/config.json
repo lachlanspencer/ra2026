@@ -10,11 +10,7 @@
     },
     {
       "name": "QualityPlugin",
-      "esmLoc": { "uri": "./plugins/QualityPlugin/qualitycolor.js"}
-    },
-    {
-      "name": "StartUpPlugin",
-      "url": "./plugins/StartUpPlugin/index.js" 
+      "esmLoc": { "uri": "./plugins/QualityPlugin/qualitycolor.js" }
     }
   ],
   "assemblies": [
@@ -40,7 +36,7 @@
       "type": "FeatureTrack",
       "trackId": "crackling_like_guides",
       "name": "Stony Coral Guides",
-      "assemblyNames": ["Stony Coral"], 
+      "assemblyNames": ["Stony Coral"],
       "adapter": {
         "type": "BigBedAdapter",
         "bigBedLocation": {
@@ -58,11 +54,22 @@
             "type": "SvgFeatureRenderer",
             "color1": "jexl:colorFeature(feature)",
             "labels": {
-                "name": "jexl:featureId(feature)"
+              "name": "jexl:featureId(feature)"
             }
           }
         }
       ]
     }
-  ]
+  ],
+  "defaultSession": {
+    "name": "Default",
+    "views": [
+      {
+        "id": "linearGenomeView",
+        "type": "LinearGenomeView",
+        "displayedRegions": [],
+        "tracks": []
+      }
+    ]
+  }
 }
