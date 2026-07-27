@@ -5,12 +5,16 @@
       "url": "./plugins/DownloadPlugin/index.js"
     },
     {
-      "name": "UIPlugin",
-      "url": "./plugins/UIPlugin/index.js"
+      "name": "CracklingUIPlugin",
+      "url": "./plugins/CracklingUIPlugin/index.js"
     },
     {
       "name": "QualityPlugin",
       "esmLoc": { "uri": "./plugins/QualityPlugin/qualitycolor.js"}
+    },
+    {
+      "name": "StartUpPlugin",
+      "url": "./plugins/StartUpPlugin/index.js" 
     }
   ],
   "assemblies": [

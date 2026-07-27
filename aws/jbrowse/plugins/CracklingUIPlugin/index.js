@@ -9,21 +9,21 @@
     })
   }
 
-  class UIPlugin {
+  class CracklingUIPlugin {
     install(pluginManager) {}
 
     async configure() {
       if (typeof window === 'undefined' || typeof document === 'undefined') return
       try {
         // Load modules in dependency order
-        await loadScript('/plugins/UIPlugin/ui.js')
+        await loadScript('/plugins/CracklingUIPlugin/ui.js')
         // Start the UI
         window.UI.mountUI()
       } catch (err) {
-        console.error('UIPlugin failed to load:', err)
+        console.error('CracklingUIPlugin failed to load:', err)
       }
     }
   }
 
-  globalThis.JBrowsePluginUIPlugin = { default: UIPlugin }
+  globalThis.JBrowsePluginCracklingUIPlugin = { default: CracklingUIPlugin }
 })()
