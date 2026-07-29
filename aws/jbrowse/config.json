@@ -53,8 +53,9 @@
           "renderer": {
             "type": "SvgFeatureRenderer",
             "color1": "jexl:colorFeature(feature)",
+            "height": 20,
             "labels": {
-              "name": "jexl:featureId(feature)"
+              "name": "jexl:''"
             }
           }
         }
@@ -67,7 +68,6 @@
       {
         "id": "linearGenomeView",
         "type": "LinearGenomeView",
-        "displayedRegions": [],
         "tracks": []
       }
     ]

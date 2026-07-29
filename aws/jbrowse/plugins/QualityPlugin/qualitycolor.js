@@ -78,12 +78,6 @@ export default class QualityColor {
       return 'visible'
     })
 
-    pluginManager.jexl.addFunction('featureId', feature => {
-      const uid = feature.get('uniqueId') || ''
-      const match = uid.match(/bb-(\d+)/)
-      return match ? match[1] : uid
-    })
-
     pluginManager.jexl.addFunction('featureLabel', feature => {
       if (locationMin !== null && feature.start < locationMin) return ''
       if (locationMax !== null && feature.end   > locationMax) return ''
