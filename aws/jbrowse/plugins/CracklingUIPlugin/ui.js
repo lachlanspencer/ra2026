@@ -68,6 +68,28 @@
     'passedAvoidLeadingT',
   ]
 
+  // Edit these five objects to rename a menu, move a field, or add/remove a
+  // menu. Every field name here must be one of the keys in GUIDE_FIELD_LABELS.
+  const GUIDE_FIELD_GROUPS = [
+    { title: 'Guide', fields: [
+      'seq', 'isUnique', 'sgrnascorer2score', 'passedG20', 'passedTTTT',
+    ] },
+    { title: 'Quality checks', fields: [
+      'passedATPercent', 'passedSecondaryStructure', 'passedBowtie',
+      'passedOffTargetScore', 'mitOfftargetscore',
+    ] },
+    { title: 'Scores and acceptance', fields: [
+      'cfdOfftargetscore', 'acceptedByMm10db', 'acceptedBySgRnaScorer',
+      'consensusCount', 'AT',
+    ] },
+    { title: 'Secondary structure', fields: [
+      'ssL1', 'ssStructure', 'ssEnergy', 'bowtieChr',
+    ] },
+    { title: 'Bowtie coordinates', fields: [
+      'bowtieStart', 'bowtieEnd', 'passedAvoidLeadingT',
+    ] },
+  ]
+
   function getDetailRow(labelElement) {
     let element = labelElement.parentElement
     while (element && element !== document.body) {
@@ -83,6 +105,9 @@
   function reorderGuideDetailRows() {
     const groups = new Map()
     document.querySelectorAll('[data-crispr-guide-field]').forEach(labelElement => {
+      // Never treat rows already moved into our custom dropdowns as a fresh
+      // JBrowse details list.
+      if (labelElement.closest('.crispr-guide-detail-dropdowns')) return
       const row = getDetailRow(labelElement)
       const order = GUIDE_FIELD_ORDER.indexOf(labelElement.dataset.crisprGuideField)
       if (!row || order === -1 || !row.parentElement) return
@@ -92,9 +117,38 @@
     })
 
     groups.forEach((rows, container) => {
-      if (rows.length < 2 || container.dataset.crisprGuideReordered === 'true') return
+      const alreadyHasDropdowns = Array.from(container.children).some(child =>
+        child.classList?.contains('crispr-guide-detail-dropdowns'),
+      )
+      if (rows.length < 2 || container.dataset.crisprGuideReordered === 'true' || alreadyHasDropdowns) return
       container.dataset.crisprGuideReordered = 'true'
-      rows.sort((a, b) => a.order - b.order).forEach(({ row }) => container.appendChild(row))
+      rows.sort((a, b) => a.order - b.order)
+
+      const rowsByField = new Map(rows.map(({ row }) => {
+        const field = row.querySelector('[data-crispr-guide-field]').dataset.crisprGuideField
+        return [field, row]
+      }))
+      const dropdowns = document.createElement('div')
+      dropdowns.className = 'crispr-guide-detail-dropdowns'
+      dropdowns.style.cssText = 'margin: 8px 0; width: 100%;'
+
+      GUIDE_FIELD_GROUPS.forEach(({ title, fields }, index) => {
+        const dropdown = document.createElement('details')
+        dropdown.open = index === 0
+        dropdown.style.cssText = 'margin: 6px 0; border: 1px solid #ddd; border-radius: 4px; padding: 4px 8px;'
+
+        const summary = document.createElement('summary')
+        summary.textContent = title
+        summary.style.cssText = 'cursor: pointer; font-weight: 500; padding: 4px 0;'
+        dropdown.appendChild(summary)
+
+        fields.forEach(field => {
+          const row = rowsByField.get(field)
+          if (row) dropdown.appendChild(row)
+        })
+        dropdowns.appendChild(dropdown)
+      })
+      container.appendChild(dropdowns)
     })
   }
 
@@ -102,6 +156,7 @@
     let renamedField = false
     document.querySelectorAll('dt, td, span, div').forEach(element => {
       if (element.children.length !== 0) return
+      if (element.closest('.crispr-guide-detail-dropdowns')) return
       const label = element.textContent.trim()
       const replacement = GUIDE_FIELD_LABELS[label]
       if (replacement) {
