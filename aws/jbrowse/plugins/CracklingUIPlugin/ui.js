@@ -18,6 +18,47 @@
     })
   }
 
+  // Display-only names for the fields carried by the BigBed guide track.
+  // The keys must remain the BigBed/CSV field names: other plugins use them
+  // for filtering and export. Change only the text on the right to adjust the
+  // labels shown in JBrowse's feature-details panel.
+  const GUIDE_FIELD_LABELS = {
+    seq: 'Guide sequence',
+    sgrnascorer2score: 'sgRNA Scorer 2 score',
+    isUnique: 'Unique target',
+    passedG20: 'Passed G20',
+    passedTTTT: 'Passed TTTT',
+    passedATPercent: 'Passed AT percentage',
+    passedSecondaryStructure: 'Passed secondary structure',
+    ssL1: 'Secondary structure L1',
+    ssStructure: 'Secondary structure',
+    ssEnergy: 'Secondary structure energy',
+    acceptedByMm10db: 'Accepted by mm10db',
+    acceptedBySgRnaScorer: 'Accepted by sgRNA Scorer',
+    consensusCount: 'Consensus count',
+    passedBowtie: 'Passed Bowtie',
+    passedOffTargetScore: 'Passed off-target score',
+    AT: 'AT percentage',
+    bowtieChr: 'Bowtie chromosome',
+    bowtieStart: 'Bowtie start',
+    bowtieEnd: 'Bowtie end',
+    mitOfftargetscore: 'MIT off-target score',
+    cfdOfftargetscore: 'CFD off-target score',
+    passedAvoidLeadingT: 'Passed leading T check',
+  }
+
+  function renameGuideDetailLabels() {
+    // JBrowse does not expose a label map for its stock details panel. Rename
+    // just leaf nodes, so feature values and the underlying field names stay
+    // untouched.
+    document.querySelectorAll('dt, td, span, div').forEach(element => {
+      if (element.children.length !== 0) return
+      const label = element.textContent.trim()
+      const replacement = GUIDE_FIELD_LABELS[label]
+      if (replacement) element.textContent = replacement
+    })
+  }
+
   function detailCoordinates(panel) {
     const text = panel.textContent.replace(/\u00a0/g, ' ')
     const match = text.match(/:\s*([0-9][0-9,]*)\s*(?:\.\.|-|–)\s*([0-9][0-9,]*)/)
@@ -349,6 +390,7 @@
     const injectUI = () => {
       injectDownloadButton()
       injectSelectedGuideDownloadButton()
+      renameGuideDetailLabels()
       injectWeightsPanel()
       injectVisibilityPanel()
       injectLocationPanel()
