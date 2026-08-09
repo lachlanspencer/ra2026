@@ -18,6 +18,56 @@
     })
   }
 
+  function detailCoordinates(panel) {
+    const text = panel.textContent.replace(/\u00a0/g, ' ')
+    const match = text.match(/:\s*([0-9][0-9,]*)\s*(?:\.\.|-|–)\s*([0-9][0-9,]*)/)
+    if (match) {
+      return {
+        start: Number(match[1].replace(/,/g, '')),
+        end: Number(match[2].replace(/,/g, '')),
+      }
+    }
+    return {}
+  }
+
+  function getFeatureDetailsPanel(sequenceButton) {
+    let panel = sequenceButton.parentElement
+    while (panel && panel !== document.body) {
+      const { start, end } = detailCoordinates(panel)
+      if (start !== undefined && end !== undefined) {
+        return panel
+      }
+      panel = panel.parentElement
+    }
+    return null
+  }
+
+  function injectSelectedGuideDownloadButton() {
+    document.querySelectorAll('button').forEach(sequenceButton => {
+      if (!/^show feature sequence$/i.test(sequenceButton.textContent.trim())) return
+      const actionRow = sequenceButton.parentElement
+      if (!actionRow || actionRow.querySelector('.crispr-guide-download-btn')) return
+
+      const btn = document.createElement('button')
+      btn.className = `${sequenceButton.className} crispr-guide-download-btn`
+      btn.textContent = 'Download guide CSV'
+      btn.title = 'Download this guide as a one-row CSV file'
+      btn.type = 'button'
+      btn.addEventListener('click', () => {
+        const panel = getFeatureDetailsPanel(sequenceButton)
+        const { start, end } = panel ? detailCoordinates(panel) : {}
+        const session = window.JBrowseSession
+        const refName = session?.views?.[0]?.displayedRegions?.[0]?.refName
+        if (!window.crackling.handleSelectedGuideDownload) {
+          alert('Guide download is still loading; please try again in a moment')
+          return
+        }
+        window.crackling.handleSelectedGuideDownload({ refName, start, end })
+      })
+      sequenceButton.insertAdjacentElement('afterend', btn)
+    })
+  }
+
   function injectWeightsPanel() {
     document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
       const viewPaper = container.closest('.MuiPaper-elevation12')
@@ -296,12 +346,15 @@
 
   function mountUI() {
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return
-    new MutationObserver(() => {
+    const injectUI = () => {
       injectDownloadButton()
+      injectSelectedGuideDownloadButton()
       injectWeightsPanel()
       injectVisibilityPanel()
       injectLocationPanel()
-    }).observe(document.body, { childList: true, subtree: true })
+    }
+    injectUI()
+    new MutationObserver(injectUI).observe(document.body, { childList: true, subtree: true })
   }
 
   crackling.mountUI = mountUI

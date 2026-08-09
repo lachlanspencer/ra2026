@@ -21,9 +21,6 @@
     return { refName: region.refName, start: visStart, end: visEnd }
   }
 
-  // Finds the URL of the BigBed file backing the CRISPR track currently
-  // displayed in the view, by reading it straight off the track's own
-  // config (adapter.bigBedLocation.uri) rather than hardcoding a path.
   function getBigBedUrl() {
     const session = window.JBrowseSession
     if (!session) throw new Error('JBrowseSession not available')
@@ -48,10 +45,6 @@
       )
     }
 
-    // The live config is a MobX/MST node whose leaf values (like
-    // bigBedLocation.uri) don't reliably resolve through direct property
-    // chaining. Forcing a JSON snapshot flattens it into a plain object we
-    // can safely read.
     let adapterSnapshot
     try {
       adapterSnapshot = JSON.parse(JSON.stringify(bigBedTracks[0].configuration.adapter))
@@ -148,6 +141,50 @@
     }
   }
 
+  // JBrowse's feature-details widget shows genomic coordinates but does not
+  // expose its Feature object to this plain JavaScript plugin. Re-read the
+  // one guide at those coordinates from the track and require an unambiguous
+  // match before downloading it.
+  async function handleSelectedGuideDownload({ refName, start, end }) {
+    try {
+      if (!refName || !Number.isFinite(start) || !Number.isFinite(end)) {
+        throw new Error('The selected guide has no usable coordinates')
+      }
+
+      const bigBedUrl = getBigBedUrl()
+      // Query one base either side as a safeguard for a details panel that
+      // displays the start in 1-based coordinates.
+      const features = await crackling.queryBigBed(
+        bigBedUrl,
+        refName,
+        Math.max(0, start - 1),
+        end + 1,
+      )
+      const matches = features.filter(feature =>
+        (feature.start === start && feature.end === end) ||
+        (feature.start + 1 === start && feature.end === end)
+      )
+
+      if (matches.length === 0) {
+        throw new Error(`No guide found at ${refName}:${start}-${end}`)
+      }
+      if (matches.length > 1) {
+        throw new Error(
+          `More than one guide was found at ${refName}:${start}-${end}; unable to identify the selected guide`,
+        )
+      }
+
+      const feature = matches[0]
+      downloadCsv(
+        featuresToCsv(refName, [feature]),
+        `crispr_${refName}_${feature.start}-${feature.end}.csv`,
+      )
+    } catch (err) {
+      console.error('selected guide download error:', err)
+      alert(`Guide download failed: ${err.message}`)
+    }
+  }
+
   function getFeatureColor(f) {
     const config = window.crackling.qualityConfig
     if (!config) return 'grey'
@@ -197,6 +234,7 @@
   }
 
   crackling.handleDownload = handleDownload
+  crackling.handleSelectedGuideDownload = handleSelectedGuideDownload
   crackling.getVisibleRegion = getVisibleRegion
   crackling.getBigBedUrl = getBigBedUrl
 
