@@ -18,10 +18,6 @@
     })
   }
 
-  // Display-only names for the fields carried by the BigBed guide track.
-  // The keys must remain the BigBed/CSV field names: other plugins use them
-  // for filtering and export. Change only the text on the right to adjust the
-  // labels shown in JBrowse's feature-details panel.
   const GUIDE_FIELD_LABELS = {
     seq: 'Guide sequence',
     sgrnascorer2score: 'sgRNA Scorer 2 score',
@@ -47,16 +43,74 @@
     passedAvoidLeadingT: 'Passed leading T check',
   }
 
+  const GUIDE_FIELD_ORDER = [
+    'seq',
+    'sgrnascorer2score',
+    'isUnique',
+    'passedG20',
+    'passedTTTT',
+    'passedATPercent',
+    'passedSecondaryStructure',
+    'passedBowtie',
+    'passedOffTargetScore',
+    'mitOfftargetscore',
+    'cfdOfftargetscore',
+    'acceptedByMm10db',
+    'acceptedBySgRnaScorer',
+    'consensusCount',
+    'AT',
+    'ssL1',
+    'ssStructure',
+    'ssEnergy',
+    'bowtieChr',
+    'bowtieStart',
+    'bowtieEnd',
+    'passedAvoidLeadingT',
+  ]
+
+  function getDetailRow(labelElement) {
+    let element = labelElement.parentElement
+    while (element && element !== document.body) {
+      const fieldCount = element.querySelectorAll('[data-crispr-guide-field]').length
+      if (fieldCount === 1 && element.textContent.trim() !== labelElement.textContent.trim()) {
+        return element
+      }
+      element = element.parentElement
+    }
+    return null
+  }
+
+  function reorderGuideDetailRows() {
+    const groups = new Map()
+    document.querySelectorAll('[data-crispr-guide-field]').forEach(labelElement => {
+      const row = getDetailRow(labelElement)
+      const order = GUIDE_FIELD_ORDER.indexOf(labelElement.dataset.crisprGuideField)
+      if (!row || order === -1 || !row.parentElement) return
+      const rows = groups.get(row.parentElement) || []
+      rows.push({ row, order })
+      groups.set(row.parentElement, rows)
+    })
+
+    groups.forEach((rows, container) => {
+      if (rows.length < 2 || container.dataset.crisprGuideReordered === 'true') return
+      container.dataset.crisprGuideReordered = 'true'
+      rows.sort((a, b) => a.order - b.order).forEach(({ row }) => container.appendChild(row))
+    })
+  }
+
   function renameGuideDetailLabels() {
-    // JBrowse does not expose a label map for its stock details panel. Rename
-    // just leaf nodes, so feature values and the underlying field names stay
-    // untouched.
+    let renamedField = false
     document.querySelectorAll('dt, td, span, div').forEach(element => {
       if (element.children.length !== 0) return
       const label = element.textContent.trim()
       const replacement = GUIDE_FIELD_LABELS[label]
-      if (replacement) element.textContent = replacement
+      if (replacement) {
+        element.dataset.crisprGuideField = label
+        element.textContent = replacement
+        renamedField = true
+      }
     })
+    if (renamedField) reorderGuideDetailRows()
   }
 
   function detailCoordinates(panel) {
@@ -125,7 +179,6 @@
         color: #333; background: #fafafa; border-top: 1px solid #ddd;
         display: flex; gap: 32px;
       `
-      // Continuous scores with sliders
       const continuousSection = document.createElement('div')
       const continuousTitle = document.createElement('div')
       continuousTitle.textContent = 'Continuous Scores (min threshold)'
@@ -136,7 +189,6 @@
         { key: 'cfdOfftargetscore', label: 'CFD Off-target Score' },
       ].forEach(({ key, label }) => continuousSection.appendChild(makeSlider(key, label)))
 
-      // Boolean filters with checkboxes
       const booleanSection = document.createElement('div')
       const booleanTitle = document.createElement('div')
       booleanTitle.textContent = 'Boolean Filters (fail = instant red)'
