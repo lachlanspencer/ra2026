@@ -1,4 +1,9 @@
 (function (crackling) {
+  const resizedGuideDisplays = new WeakSet()
+  const DEFAULT_GUIDE_DISPLAY_HEIGHT = 500
+  const TRACKS_WINDOW_CHROME_HEIGHT = 100
+  let containerObserver = null
+
   function injectDownloadButton() {
     document.querySelectorAll('[data-testid="view_menu_icon"]').forEach(menuBtn => {
       if (menuBtn.parentNode.querySelector('.crispr-btn')) return
@@ -16,6 +21,73 @@
       btn.addEventListener('click', crackling.handleDownload)
       menuBtn.parentNode.insertBefore(btn, menuBtn.nextSibling)
     })
+  }
+
+  function setDefaultTracksWindowHeight() {
+    document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+      const viewPaper = container.closest('.MuiPaper-elevation12')
+      container.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT}px`
+      if (viewPaper) {
+        viewPaper.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT + TRACKS_WINDOW_CHROME_HEIGHT}px`
+      }
+    })
+  }
+
+  function setDefaultGuideDisplayHeight() {
+    const view = window.JBrowseSession?.views?.[0]
+    if (!view) return
+
+    ;(view.tracks || []).forEach(track => {
+      let config
+      try { config = JSON.parse(JSON.stringify(track.configuration)) }
+      catch { return }
+      if (config?.trackId !== 'crackling_like_guides') return
+
+      ;(track.displays || []).forEach(display => {
+        if (resizedGuideDisplays.has(display)) return
+        if (typeof display.setHeight !== 'function') return
+
+        // Set initial height
+        display.setHeight(DEFAULT_GUIDE_DISPLAY_HEIGHT)
+        resizedGuideDisplays.add(display)
+
+        // Intercept future resize calls to keep container in sync
+        const original = display.setHeight.bind(display)
+        display.setHeight = newHeight => {
+          original(newHeight)
+          // Update container minHeight to match so window grows with overlay
+          document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+            const viewPaper = container.closest('.MuiPaper-elevation12')
+            container.style.minHeight = `${newHeight}px`
+            if (viewPaper) {
+              viewPaper.style.minHeight = `${newHeight + TRACKS_WINDOW_CHROME_HEIGHT}px`
+            }
+          })
+        }
+      })
+    })
+  }
+
+  function syncContainerToOverlay() {
+    if (containerObserver) return // only set up once
+
+    const tracksContainer = document.querySelector('[data-testid="tracksContainer"]')
+    if (!tracksContainer) return
+
+    containerObserver = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const newHeight = entry.contentRect.height
+        const viewPaper = tracksContainer.closest('.MuiPaper-elevation12')
+        // Only grow, never shrink below default
+        const clampedHeight = Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT)
+        tracksContainer.style.minHeight = `${clampedHeight}px`
+        if (viewPaper) {
+          viewPaper.style.minHeight = `${clampedHeight + TRACKS_WINDOW_CHROME_HEIGHT}px`
+        }
+      }
+    })
+
+    containerObserver.observe(tracksContainer)
   }
 
   const GUIDE_FIELD_LABELS = {
@@ -495,6 +567,9 @@
   function mountUI() {
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return
     const injectUI = () => {
+      syncContainerToOverlay()
+      setDefaultTracksWindowHeight()
+      setDefaultGuideDisplayHeight()
       injectDownloadButton()
       injectSelectedGuideDownloadButton()
       renameGuideDetailLabels()
