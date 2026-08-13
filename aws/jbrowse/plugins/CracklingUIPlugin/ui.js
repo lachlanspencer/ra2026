@@ -23,21 +23,6 @@
     })
   }
 
-  function setDefaultTracksWindowHeight() {
-    // Reset observer if track paper is gone (track was removed)
-    if (!document.querySelector('[data-testid="tracksContainer"] .MuiPaper-outlined')) {
-      containerObserver = null
-    }
-
-    document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
-      const viewPaper = container.closest('.MuiPaper-elevation12')
-      container.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT}px`
-      if (viewPaper) {
-        viewPaper.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT + TRACKS_WINDOW_CHROME_HEIGHT}px`
-      }
-    })
-  }
-
   function setDefaultGuideDisplayHeight() {
     const view = window.JBrowseSession?.views?.[0]
     if (!view) return
@@ -73,13 +58,30 @@
     })
   }
 
+  function setDefaultTracksWindowHeight() {
+    const trackPaper = document.querySelector('[data-testid="tracksContainer"] .MuiPaper-outlined')
+
+    if (!trackPaper) {
+      containerObserver = null
+      document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+        const viewPaper = container.closest('.MuiPaper-elevation12')
+        container.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT}px`
+        if (viewPaper) viewPaper.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT + TRACKS_WINDOW_CHROME_HEIGHT}px`
+      })
+    } else {
+      document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
+        const viewPaper = container.closest('.MuiPaper-elevation12')
+        container.style.minHeight = ''
+        if (viewPaper) viewPaper.style.minHeight = ''
+      })
+      syncContainerToOverlay()
+    }
+  }
+
   function syncContainerToOverlay() {
     if (containerObserver) return
 
-    // Find the track's inner paper element that JBrowse's resize handle controls
-    const trackPaper = document.querySelector(
-      '[data-testid="tracksContainer"] .MuiPaper-outlined'
-    )
+    const trackPaper = document.querySelector('[data-testid="tracksContainer"] .MuiPaper-outlined')
     if (!trackPaper) return
 
     const tracksContainer = document.querySelector('[data-testid="tracksContainer"]')
@@ -89,10 +91,10 @@
       for (const entry of entries) {
         const newHeight = entry.contentRect.height
         if (tracksContainer) {
-          tracksContainer.style.minHeight = `${Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT)}px`
+          tracksContainer.style.minHeight = `${newHeight}px`
         }
         if (viewPaper) {
-          viewPaper.style.minHeight = `${Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT) + TRACKS_WINDOW_CHROME_HEIGHT}px`
+          viewPaper.style.minHeight = `${newHeight + TRACKS_WINDOW_CHROME_HEIGHT}px`
         }
       }
     })
