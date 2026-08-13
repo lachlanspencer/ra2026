@@ -24,6 +24,11 @@
   }
 
   function setDefaultTracksWindowHeight() {
+    // Reset observer if track paper is gone (track was removed)
+    if (!document.querySelector('[data-testid="tracksContainer"] .MuiPaper-outlined')) {
+      containerObserver = null
+    }
+
     document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
       const viewPaper = container.closest('.MuiPaper-elevation12')
       container.style.minHeight = `${DEFAULT_GUIDE_DISPLAY_HEIGHT}px`
@@ -69,25 +74,30 @@
   }
 
   function syncContainerToOverlay() {
-    if (containerObserver) return // only set up once
+    if (containerObserver) return
+
+    // Find the track's inner paper element that JBrowse's resize handle controls
+    const trackPaper = document.querySelector(
+      '[data-testid="tracksContainer"] .MuiPaper-outlined'
+    )
+    if (!trackPaper) return
 
     const tracksContainer = document.querySelector('[data-testid="tracksContainer"]')
-    if (!tracksContainer) return
+    const viewPaper = tracksContainer?.closest('.MuiPaper-elevation12')
 
     containerObserver = new ResizeObserver(entries => {
       for (const entry of entries) {
         const newHeight = entry.contentRect.height
-        const viewPaper = tracksContainer.closest('.MuiPaper-elevation12')
-        // Only grow, never shrink below default
-        const clampedHeight = Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT)
-        tracksContainer.style.minHeight = `${clampedHeight}px`
+        if (tracksContainer) {
+          tracksContainer.style.minHeight = `${Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT)}px`
+        }
         if (viewPaper) {
-          viewPaper.style.minHeight = `${clampedHeight + TRACKS_WINDOW_CHROME_HEIGHT}px`
+          viewPaper.style.minHeight = `${Math.max(newHeight, DEFAULT_GUIDE_DISPLAY_HEIGHT) + TRACKS_WINDOW_CHROME_HEIGHT}px`
         }
       }
     })
 
-    containerObserver.observe(tracksContainer)
+    containerObserver.observe(trackPaper)
   }
 
   const GUIDE_FIELD_LABELS = {
