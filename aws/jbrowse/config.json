@@ -60,6 +60,41 @@
           }
         }
       ]
+    },
+    {
+      "type": "FeatureTrack",
+      "trackId": "stony_coral_gene_annotations",
+      "name": "Gene annotations",
+      "assemblyNames": ["Stony Coral"],
+      "category": ["Annotations"],
+      "adapter": {
+        "type": "Gff3TabixAdapter",
+        "gffGzLocation": {
+          "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz"
+        },
+        "index": {
+          "location": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz.tbi"
+          }
+        }
+      },
+      "textSearching": {
+        "textSearchAdapter": {
+          "type": "TrixTextSearchAdapter",
+          "textSearchAdapterId": "stony_coral_gene_annotations-index",
+          "ixFilePath": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz.ix"
+          },
+          "ixxFilePath": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz.ixx"
+          },
+          "metaFilePath": {
+            "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz_meta.json"
+          },
+          "assemblyNames": ["Stony Coral"]
+        },
+        "indexingAttributes": ["Name", "ID", "gene_name", "gene_id"]
+      }
     }
   ],
   "defaultSession": {
@@ -71,5 +106,21 @@
         "tracks": []
       }
     ]
-  }
+  },
+  "aggregateTextSearchAdapters": [
+    {
+      "type": "TrixTextSearchAdapter",
+      "textSearchAdapterId": "stony_coral_aggregate_index",
+      "ixFilePath": {
+        "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz.ix"
+      },
+      "ixxFilePath": {
+        "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz.ixx"
+      },
+      "metaFilePath": {
+        "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.annotations.gff.gz_meta.json"
+      },
+      "assemblyNames": ["Stony Coral"]
+    }
+  ]
 }
