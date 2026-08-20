@@ -11,4 +11,4 @@ These two services run automatically:
 
 ## Gene Searching
 
-Able to search by location, e.g. `LOC114963522`.
+Able to search by location, e.g. `LOC114963522`, gene name: e.g. `Trnaa-ugc`
