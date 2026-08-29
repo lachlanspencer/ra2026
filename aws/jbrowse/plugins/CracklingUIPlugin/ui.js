@@ -28,31 +28,13 @@
     if (!view) return
 
     ;(view.tracks || []).forEach(track => {
-      let config
-      try { config = JSON.parse(JSON.stringify(track.configuration)) }
-      catch { return }
-      if (config?.trackId !== 'crackling_like_guides') return
-
       ;(track.displays || []).forEach(display => {
-        if (resizedGuideDisplays.has(display)) return
-        if (typeof display.setHeight !== 'function') return
-
-        // Set initial height
-        display.setHeight(DEFAULT_GUIDE_DISPLAY_HEIGHT)
-        resizedGuideDisplays.add(display)
-
-        // Intercept future resize calls to keep container in sync
-        const original = display.setHeight.bind(display)
-        display.setHeight = newHeight => {
-          original(newHeight)
-          // Update container minHeight to match so window grows with overlay
-          document.querySelectorAll('[data-testid="tracksContainer"]').forEach(container => {
-            const viewPaper = container.closest('.MuiPaper-elevation12')
-            container.style.minHeight = `${newHeight}px`
-            if (viewPaper) {
-              viewPaper.style.minHeight = `${newHeight + TRACKS_WINDOW_CHROME_HEIGHT}px`
-            }
-          })
+        if (typeof display.setHeight === 'function') {
+          display.setHeight(DEFAULT_GUIDE_DISPLAY_HEIGHT)
+        }
+        // Hide translation on reference sequence displays
+        if (typeof display.toggleShowTranslation === 'function' && display.showTranslation) {
+          display.toggleShowTranslation()
         }
       })
     })

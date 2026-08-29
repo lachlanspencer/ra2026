@@ -50,7 +50,16 @@
           "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.bb"
         }
       },
-      "displays": []
+      "displays": [
+        {
+          "type": "LinearReferenceSequenceDisplay",
+          "displayId": "stony_coral_ref-LinearReferenceSequenceDisplay",
+          "renderer": {
+            "type": "DivSequenceRenderer",
+            "showTranslation": false
+          }
+        }
+      ]
     },
     {
       "type": "FeatureTrack",
