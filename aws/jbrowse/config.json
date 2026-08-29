@@ -27,7 +27,14 @@
           "faiLocation": {
             "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.fna.fai"
           }
-        }
+        },
+        "displays": [
+          {
+            "type": "LinearReferenceSequenceDisplay",
+            "displayId": "stony_coral_ref-LinearReferenceSequenceDisplay",
+            "showTranslation": false
+          }
+        ]
       }
     }
   ],
@@ -43,23 +50,7 @@
           "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.bb"
         }
       },
-      "displays": [
-        {
-          "type": "LinearBasicDisplay",
-          "displayId": "crackling_like_guides-LinearBasicDisplay",
-          "jexlFilters": [
-            "showFeature(feature) == 'visible'"
-          ],
-          "renderer": {
-            "type": "SvgFeatureRenderer",
-            "color1": "jexl:colorFeature(feature)",
-            "height": 20,
-            "labels": {
-              "name": "jexl:''"
-            }
-          }
-        }
-      ]
+      "displays": []
     },
     {
       "type": "FeatureTrack",
@@ -103,7 +94,21 @@
       {
         "id": "linearGenomeView",
         "type": "LinearGenomeView",
-        "tracks": []
+        "tracks": [
+          {
+            "id": "ref-seq-track",
+            "type": "ReferenceSequenceTrack",
+            "configuration": "stony_coral_ref",
+            "displays": [
+              {
+                "id": "ref-seq-display",
+                "type": "LinearReferenceSequenceDisplay",
+                "configuration": "stony_coral_ref-LinearReferenceSequenceDisplay",
+                "showTranslation": false
+              }
+            ]
+          }
+        ]
       }
     ]
   },
