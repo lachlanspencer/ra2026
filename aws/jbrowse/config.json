@@ -50,7 +50,23 @@
           "uri": "https://d1itkmm39ybfwe.cloudfront.net/stony_coral.bb"
         }
       },
-      "displays": []
+      "displays": [
+        {
+          "type": "LinearBasicDisplay",
+          "displayId": "crackling_like_guides-LinearBasicDisplay",
+          "jexlFilters": [
+            "showFeature(feature) == 'visible'"
+          ],
+          "renderer": {
+            "type": "SvgFeatureRenderer",
+            "color1": "jexl:colorFeature(feature)",
+            "height": 20,
+            "labels": {
+              "name": "jexl:''"
+            }
+          }
+        }
+      ]
     },
     {
       "type": "FeatureTrack",
