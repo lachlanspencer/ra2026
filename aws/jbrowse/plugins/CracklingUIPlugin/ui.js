@@ -154,6 +154,25 @@
     ] },
   ]
 
+  const GUIDE_FIELD_TRANSFORMS = {
+    passedTTTT: value => !parseBoolean(value),
+
+    sgrnascorer2score: value => {
+      const number = Number(value)
+      return Number.isFinite(number) ? number.toFixed(2) : value
+    },
+
+    mitOfftargetscore: value => {
+      const number = Number(value)
+      return Number.isFinite(number) ? Math.round(number) : value
+    },
+
+    cfdOfftargetscore: value => {
+      const number = Number(value)
+      return Number.isFinite(number) ? Math.round(number) : value
+    },
+  }
+
   function getDetailRow(labelElement) {
     let element = labelElement.parentElement
     while (element && element !== document.body) {
@@ -164,6 +183,86 @@
       element = element.parentElement
     }
     return null
+  }
+
+  function parseBoolean(value) {
+    if (typeof value === 'boolean') return value
+
+    const normalized = String(value).trim().toLowerCase()
+
+    if (['true', '1', 'yes'].includes(normalized)) return true
+    if (['false', '0', 'no'].includes(normalized)) return false
+
+    return Boolean(value)
+  }
+
+  function TransformGuides() {
+    let transformedField = false
+
+    document.querySelectorAll('[data-crispr-guide-field]').forEach(labelElement => {
+      const field = labelElement.dataset.crisprGuideField
+      const transform = GUIDE_FIELD_TRANSFORMS[field]
+
+      if (!transform) return
+
+      const valueContainer = labelElement.nextElementSibling
+      if (!valueContainer) return
+
+      const valueElement = valueContainer.querySelector('span')
+      if (!valueElement) return
+
+      const currentValue = valueElement.textContent.trim()
+
+      // If this is the value we produced ourselves on the previous pass,
+      // do not transform it again.
+      if (valueElement.dataset.crisprTransformedValue === currentValue) {
+        return
+      }
+
+      const transformedValue = transform(currentValue)
+      const transformedString = String(transformedValue)
+
+      // Store both the input and output.
+      valueElement.dataset.crisprLastInput = currentValue
+      valueElement.dataset.crisprTransformedValue = transformedString
+
+      if (currentValue !== transformedString) {
+        valueElement.textContent = transformedString
+        transformedField = true
+      }
+    })
+
+    return transformedField
+  }
+
+  let guideTransformFrame1 = null
+  let guideTransformFrame2 = null
+
+  function scheduleGuideTransform() {
+    // Cancel any previously scheduled transformation.
+    if (guideTransformFrame1 !== null) {
+      cancelAnimationFrame(guideTransformFrame1)
+      guideTransformFrame1 = null
+    }
+
+    if (guideTransformFrame2 !== null) {
+      cancelAnimationFrame(guideTransformFrame2)
+      guideTransformFrame2 = null
+    }
+
+    // First frame: wait for JBrowse's current DOM update.
+    guideTransformFrame1 = requestAnimationFrame(() => {
+      guideTransformFrame1 = null
+
+      // Second frame: JBrowse can update the label and value in
+      // separate render passes, so wait one more frame.
+      guideTransformFrame2 = requestAnimationFrame(() => {
+        guideTransformFrame2 = null
+
+        renameGuideDetailLabels()
+        TransformGuides()
+      })
+    })
   }
 
   function reorderGuideDetailRows() {
@@ -218,18 +317,27 @@
 
   function renameGuideDetailLabels() {
     let renamedField = false
+
     document.querySelectorAll('dt, td, span, div').forEach(element => {
       if (element.children.length !== 0) return
-      if (element.closest('.crispr-guide-detail-dropdowns')) return
+
+      // If this element already has the original field key,
+      // don't try to infer it from the visible label.
+      if (element.dataset.crisprGuideField) {
+        return
+      }
+
       const label = element.textContent.trim()
       const replacement = GUIDE_FIELD_LABELS[label]
+
       if (replacement) {
         element.dataset.crisprGuideField = label
         element.textContent = replacement
         renamedField = true
       }
     })
-    if (renamedField) reorderGuideDetailRows()
+
+    return renamedField
   }
 
   function detailCoordinates(panel) {
@@ -558,19 +666,64 @@
 
   function mountUI() {
     if (typeof window === 'undefined' || typeof MutationObserver === 'undefined') return
+
     const injectUI = () => {
       syncContainerToOverlay()
       setDefaultTracksWindowHeight()
       setDefaultGuideDisplayHeight()
       injectDownloadButton()
       injectSelectedGuideDownloadButton()
-      renameGuideDetailLabels()
+
+      const renamedGuideFields = renameGuideDetailLabels()
+
+      TransformGuides()
+
+      if (renamedGuideFields) {
+        reorderGuideDetailRows()
+      }
+
       injectWeightsPanel()
       injectVisibilityPanel()
       injectLocationPanel()
     }
+
+    // Initial setup.
     injectUI()
-    new MutationObserver(injectUI).observe(document.body, { childList: true, subtree: true })
+
+    // General UI observer.
+    const uiObserver = new MutationObserver(() => {
+      // Don't immediately rebuild everything. JBrowse often makes
+      // several DOM changes during a single update.
+      requestAnimationFrame(() => {
+        injectDownloadButton()
+        injectSelectedGuideDownloadButton()
+        injectWeightsPanel()
+        injectVisibilityPanel()
+        injectLocationPanel()
+
+        const renamedGuideFields = renameGuideDetailLabels()
+
+        if (renamedGuideFields) {
+          reorderGuideDetailRows()
+        }
+      })
+    })
+
+    uiObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+    })
+
+    // Dedicated guide-detail transformation observer.
+    const guideObserver = new MutationObserver(() => {
+      scheduleGuideTransform()
+    })
+
+    guideObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    })
   }
 
   crackling.mountUI = mountUI
