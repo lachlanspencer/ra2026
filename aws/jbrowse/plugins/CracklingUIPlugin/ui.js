@@ -86,24 +86,24 @@
 
   const GUIDE_FIELD_LABELS = {
     seq: 'Guide sequence',
-    sgrnascorer2score: 'sgRNA Scorer 2 score',
+    sgrnascorer2score: 'sgRNA Scorer 2',
     isUnique: 'Unique target',
-    passedG20: 'Passed G20',
-    passedTTTT: 'Passed TTTT',
+    passedG20: 'Accepted by CHOPCHOP',
+    passedTTTT: 'Contains TTTT',
     passedATPercent: 'Passed AT percentage',
     passedSecondaryStructure: 'Passed secondary structure',
-    ssL1: 'Secondary structure L1',
-    ssStructure: 'Secondary structure',
-    ssEnergy: 'Secondary structure energy',
+    ssL1: 'L1',
+    ssStructure: 'Structure',
+    ssEnergy: 'Energy',
     acceptedByMm10db: 'Accepted by mm10db',
     acceptedBySgRnaScorer: 'Accepted by sgRNA Scorer',
     consensusCount: 'Consensus count',
     passedBowtie: 'Passed Bowtie',
     passedOffTargetScore: 'Passed off-target score',
     AT: 'AT percentage',
-    bowtieChr: 'Bowtie chromosome',
-    bowtieStart: 'Bowtie start',
-    bowtieEnd: 'Bowtie end',
+    bowtieChr: 'Chromosome',
+    bowtieStart: 'Start',
+    bowtieEnd: 'End',
     mitOfftargetscore: 'MIT off-target score',
     cfdOfftargetscore: 'CFD off-target score',
     passedAvoidLeadingT: 'Passed leading T check',
@@ -138,21 +138,19 @@
   // menu. Every field name here must be one of the keys in GUIDE_FIELD_LABELS.
   const GUIDE_FIELD_GROUPS = [
     { title: 'Guide', fields: [
-      'seq', 'isUnique', 'sgrnascorer2score', 'passedG20', 'passedTTTT',
+      'seq', 'consensusCount', 'isUnique'
     ] },
-    { title: 'Quality checks', fields: [
-      'passedATPercent', 'passedSecondaryStructure', 'passedBowtie',
-      'passedOffTargetScore', 'mitOfftargetscore',
+    { title: 'On-Target Results', fields: [
+      'acceptedByMm10db', 'acceptedBySgRnaScorer', 'passedG20'
     ] },
-    { title: 'Scores and acceptance', fields: [
-      'cfdOfftargetscore', 'acceptedByMm10db', 'acceptedBySgRnaScorer',
-      'consensusCount', 'AT',
+    { title: 'Off Target Results', fields: [
+      'mitOfftargetscore', 'cfdOfftargetscore', 'passedOffTargetScore'
     ] },
-    { title: 'Secondary structure', fields: [
-      'ssL1', 'ssStructure', 'ssEnergy', 'bowtieChr',
+    { title: 'Additional Details', fields: [
+      'sgrnascorer2score', 'AT', 'passedTTTT', 'passedAvoidLeadingT', 'passedSecondaryStructure', 'ssL1', 'ssStructure', 'ssEnergy' 
     ] },
-    { title: 'Bowtie coordinates', fields: [
-      'bowtieStart', 'bowtieEnd', 'passedAvoidLeadingT',
+    { title: 'Bowtie Alignment', fields: [
+      'bowtieStart', 'bowtieEnd', 'bowtieChr'
     ] },
   ]
 
