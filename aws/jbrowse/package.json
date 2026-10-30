@@ -1,0 +1,9 @@
+{
+  "name": "crackling-jbrowse-host",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Static JBrowse host and BigBed range proxy",
+  "dependencies": {
+    "express": "4.21.2"
+  }
+}

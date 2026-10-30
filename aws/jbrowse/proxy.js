@@ -2,7 +2,9 @@ const express = require('express')
 const https = require('https')
 
 const app = express()
-const CLOUDFRONT = 'd1itkmm39ybfwe.cloudfront.net'
+const CLOUDFRONT = process.env.DATA_CLOUDFRONT_HOST
+
+if (!CLOUDFRONT) throw new Error('DATA_CLOUDFRONT_HOST is not set')
 
 app.use('/bbproxy/:file', (req, res) => {
   const options = {

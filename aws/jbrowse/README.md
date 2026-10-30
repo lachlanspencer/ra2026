@@ -1,14 +1,14 @@
-# Setup
+# JBrowse frontend
 
-## `pm2` services
+The complete setup and operating procedure is in
+[../../docs/guide.md](../../docs/guide.md).
 
-These two services run automatically:
+This directory contains the deployed frontend files:
 
-- `pm2 start proxy.js --name bbproxy`
-- `pm2 start server.js --name jbrowse`
+- `config.json` — JBrowse assemblies, tracks, and plugins
+- `server.js` — static-file server and range-request route
+- `proxy.js` — optional standalone range proxy
+- `ecosystem.config.cjs` — PM2 process definition
+- `plugins/` — project-specific JBrowse behaviour
 
-# Features
-
-## Gene Searching
-
-Able to search by location, e.g. `LOC114963522`, gene name: e.g. `Trnaa-ugc`
+The services require `DATA_CLOUDFRONT_HOST` to be set before starting.

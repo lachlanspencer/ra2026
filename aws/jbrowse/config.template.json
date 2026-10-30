@@ -1,0 +1,94 @@
+{
+  "plugins": [
+    { "name": "DownloadPlugin", "url": "./plugins/DownloadPlugin/index.js" },
+    { "name": "CracklingUIPlugin", "url": "./plugins/CracklingUIPlugin/index.js" },
+    { "name": "QualityPlugin", "esmLoc": { "uri": "./plugins/QualityPlugin/qualitycolor.js" } }
+  ],
+  "assemblies": [
+    {
+      "name": "${GENOME_NAME}",
+      "sequence": {
+        "type": "ReferenceSequenceTrack",
+        "trackId": "${GENOME_ID}_ref",
+        "adapter": {
+          "type": "IndexedFastaAdapter",
+          "fastaLocation": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.fna" },
+          "faiLocation": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.fna.fai" }
+        },
+        "displays": [
+          {
+            "type": "LinearReferenceSequenceDisplay",
+            "displayId": "${GENOME_ID}_ref-LinearReferenceSequenceDisplay",
+            "showTranslation": false
+          }
+        ]
+      }
+    }
+  ],
+  "tracks": [
+    {
+      "type": "FeatureTrack",
+      "trackId": "${GENOME_ID}_crackling_like_guides",
+      "name": "${GENOME_NAME} Guides",
+      "assemblyNames": ["${GENOME_NAME}"],
+      "adapter": {
+        "type": "BigBedAdapter",
+        "bigBedLocation": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.bb" }
+      },
+      "displays": [
+        {
+          "type": "LinearBasicDisplay",
+          "displayId": "${GENOME_ID}_crackling_like_guides-LinearBasicDisplay",
+          "jexlFilters": ["showFeature(feature) == 'visible'"],
+          "renderer": {
+            "type": "SvgFeatureRenderer",
+            "color1": "jexl:colorFeature(feature)",
+            "height": 20,
+            "labels": { "name": "jexl:''" }
+          }
+        }
+      ]
+    },
+    {
+      "type": "FeatureTrack",
+      "trackId": "${GENOME_ID}_gene_annotations",
+      "name": "Gene annotations",
+      "assemblyNames": ["${GENOME_NAME}"],
+      "category": ["Annotations"],
+      "adapter": {
+        "type": "Gff3TabixAdapter",
+        "gffGzLocation": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz" },
+        "index": {
+          "location": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz.tbi" }
+        }
+      },
+      "textSearching": {
+        "textSearchAdapter": {
+          "type": "TrixTextSearchAdapter",
+          "textSearchAdapterId": "${GENOME_ID}_gene_annotations-index",
+          "ixFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz.ix" },
+          "ixxFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz.ixx" },
+          "metaFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz_meta.json" },
+          "assemblyNames": ["${GENOME_NAME}"]
+        },
+        "indexingAttributes": ["Name", "ID", "gene_name", "gene_id"]
+      }
+    }
+  ],
+  "defaultSession": {
+    "name": "Default",
+    "views": [
+      { "id": "linearGenomeView", "type": "LinearGenomeView", "tracks": [] }
+    ]
+  },
+  "aggregateTextSearchAdapters": [
+    {
+      "type": "TrixTextSearchAdapter",
+      "textSearchAdapterId": "${GENOME_ID}_aggregate_index",
+      "ixFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz.ix" },
+      "ixxFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz.ixx" },
+      "metaFilePath": { "uri": "https://${DATA_CLOUDFRONT_HOST}/${GENOME_ID}.annotations.gff.gz_meta.json" },
+      "assemblyNames": ["${GENOME_NAME}"]
+    }
+  ]
+}
